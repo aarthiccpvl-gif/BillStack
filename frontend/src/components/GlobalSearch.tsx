@@ -122,7 +122,7 @@ export const GlobalSearch = () => {
       {open && debounced.length >= 2 && (
         <div
           id="global-search-results"
-          className="card position-absolute w-100 mt-1 shadow-sm"
+          className="card position-absolute w-100 mt-1 shadow-sm global-search__panel"
           style={{ zIndex: 1050, maxHeight: '24rem', overflowY: 'auto' }}
           role="listbox"
         >

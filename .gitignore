@@ -14,7 +14,7 @@ build/
 
 # local storage (uploads, generated PDFs)
 var/
-storage/
+#storage/
 
 # logs
 logs/

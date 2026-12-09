@@ -214,10 +214,17 @@ export const ItemFormModal = ({
                     />
                   </Field>
 
-                  <Field label="Category" htmlFor="categoryId" className="col-md-4 mb-3">
+                  <Field
+                    label="Category"
+                    htmlFor="categoryId"
+                    error={errors.categoryId}
+                    help="Used to group items; leave blank if no category applies."
+                    className="col-md-4 mb-3"
+                  >
                     <select
                       id="categoryId"
                       className={selectClass(errors.categoryId)}
+                      aria-describedby={describedBy('categoryId', errors.categoryId, 'help')}
                       {...register('categoryId', {
                         setValueAs: (value) => (value === '' ? null : Number(value)),
                       })}

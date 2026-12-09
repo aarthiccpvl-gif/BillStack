@@ -57,8 +57,9 @@ export const TotalsPanel = ({
   disabled = false,
 }: Props) => (
   <div className="card">
-    <div className="card-header bg-white">
-      <span className="label-caps">Totals</span>
+    <div className="card-header form-section__header">
+      <span className="form-section__mark" aria-hidden />
+      <h2 className="form-section__title">Totals</h2>
     </div>
 
     <div className="card-body">
@@ -84,7 +85,7 @@ export const TotalsPanel = ({
               onChange={(event) => onChange({ discountValue: event.target.value })}
             />
             <select
-              className="form-select"
+              className="form-select select-compact"
               style={{ maxWidth: '4rem' }}
               aria-label="Discount type"
               disabled={disabled}

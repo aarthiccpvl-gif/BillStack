@@ -11,7 +11,7 @@ import {
   type DocumentLineInput,
 } from '@app/shared';
 import { PageHeader } from '@/components/PageHeader';
-import { Field, FieldGroup, describedBy, inputClass, selectClass } from '@/components/form';
+import { Field, FormSection, describedBy, inputClass, selectClass } from '@/components/form';
 import { ErrorState } from '@/components/states';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/app/AuthProvider';
@@ -346,168 +346,162 @@ export const DocumentEditor = <TRecord,>({ config }: { config: DocumentEditorCon
 
       <div className="row g-3">
         <div className="col-12 col-xxl-8">
-          <div className="card mb-3">
-            <div className="card-body">
-              <FieldGroup title="Customer & dates">
-                <div className="row">
-                  <Field
-                    label="Customer"
-                    htmlFor="customerId"
-                    required
-                    error={errors.customerId}
-                    className="col-md-6 mb-3"
-                  >
-                    <select
-                      id="customerId"
-                      className={selectClass(errors.customerId)}
-                      aria-describedby={describedBy('customerId', errors.customerId)}
-                      disabled={locked}
-                      {...customerField}
-                      onChange={(event) => {
-                        void customerField.onChange(event);
-                        if (event.target.value) applyCustomerDefaults(Number(event.target.value));
-                      }}
-                    >
-                      <option value="">Choose a customer…</option>
-                      {customers?.map((customer) => (
-                        <option key={customer.id} value={customer.id}>
-                          {customer.name}
-                          {customer.companyName ? ` — ${customer.companyName}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+          <FormSection
+            title="Customer & dates"
+            hint="Their record fills in the currency, terms and addresses"
+          >
+            <div className="row">
+              <Field
+                label="Customer"
+                htmlFor="customerId"
+                required
+                error={errors.customerId}
+                className="col-md-6 mb-3"
+              >
+                <select
+                  id="customerId"
+                  className={selectClass(errors.customerId)}
+                  aria-describedby={describedBy('customerId', errors.customerId)}
+                  disabled={locked}
+                  {...customerField}
+                  onChange={(event) => {
+                    void customerField.onChange(event);
+                    if (event.target.value) applyCustomerDefaults(Number(event.target.value));
+                  }}
+                >
+                  <option value="">Choose a customer…</option>
+                  {customers?.map((customer) => (
+                    <option key={customer.id} value={customer.id}>
+                      {customer.name}
+                      {customer.companyName ? ` — ${customer.companyName}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-                  <config.DateFields register={register} errors={errors} disabled={locked} />
+              <config.DateFields register={register} errors={errors} disabled={locked} />
 
-                  <Field label="Reference" htmlFor="referenceNumber" className="col-md-4 mb-3">
-                    <input
-                      id="referenceNumber"
-                      className={inputClass(errors.referenceNumber)}
-                      placeholder="Customer PO or enquiry number"
-                      disabled={locked}
-                      {...register('referenceNumber')}
-                    />
-                  </Field>
+              <Field label="Reference" htmlFor="referenceNumber" className="col-md-4 mb-3">
+                <input
+                  id="referenceNumber"
+                  className={inputClass(errors.referenceNumber)}
+                  placeholder="Customer PO or enquiry number"
+                  disabled={locked}
+                  {...register('referenceNumber')}
+                />
+              </Field>
 
-                  <Field label="Subject" htmlFor="subject" className="col-md-8 mb-3">
-                    <input
-                      id="subject"
-                      className={inputClass(errors.subject)}
-                      placeholder={`What this ${config.noun} is for`}
-                      disabled={locked}
-                      {...register('subject')}
-                    />
-                  </Field>
-                </div>
-              </FieldGroup>
-
-              <FieldGroup title="Currency, tax & addresses">
-                <div className="row">
-                  <Field
-                    label="Currency"
-                    htmlFor="currencyCode"
-                    required
-                    error={errors.currencyCode}
-                    className="col-md-3 mb-3"
-                  >
-                    <select
-                      id="currencyCode"
-                      className={selectClass(errors.currencyCode)}
-                      disabled={locked}
-                      {...register('currencyCode')}
-                    >
-                      {currencies?.map((entry) => (
-                        <option key={entry.code} value={entry.code}>
-                          {entry.code} — {entry.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-
-                  {isForeignCurrency && (
-                    <Field
-                      label={`Rate to ${baseCurrencyCode}`}
-                      htmlFor="exchangeRateToBase"
-                      required
-                      error={errors.exchangeRateToBase}
-                      help="Stored on the document; reporting never re-converts it later."
-                      className="col-md-3 mb-3"
-                    >
-                      <input
-                        id="exchangeRateToBase"
-                        inputMode="decimal"
-                        className={`${inputClass(errors.exchangeRateToBase)} text-numeric`}
-                        disabled={locked}
-                        {...register('exchangeRateToBase')}
-                      />
-                    </Field>
-                  )}
-
-                  <Field
-                    label="Place of supply"
-                    htmlFor="placeOfSupplyStateCode"
-                    help="State code — decides whether tax is CGST + SGST or IGST"
-                    className="col-md-3 mb-3"
-                  >
-                    <input
-                      id="placeOfSupplyStateCode"
-                      className={inputClass(errors.placeOfSupplyStateCode)}
-                      placeholder="33"
-                      disabled={locked}
-                      {...register('placeOfSupplyStateCode')}
-                    />
-                  </Field>
-
-                  <Field
-                    label="Billing address"
-                    htmlFor="billingAddressId"
-                    className="col-md-6 mb-3"
-                  >
-                    <select
-                      id="billingAddressId"
-                      className={selectClass(errors.billingAddressId)}
-                      disabled={locked || addresses.length === 0}
-                      {...register('billingAddressId', { setValueAs: asOptionalId })}
-                    >
-                      <option value="">Customer's default</option>
-                      {addresses
-                        .filter((address) => address.type !== 'SHIPPING')
-                        .map((address) => (
-                          <option key={address.id} value={address.id}>
-                            {addressLabel(address)}
-                          </option>
-                        ))}
-                    </select>
-                  </Field>
-
-                  <Field
-                    label="Shipping address"
-                    htmlFor="shippingAddressId"
-                    className="col-md-6 mb-3"
-                  >
-                    <select
-                      id="shippingAddressId"
-                      className={selectClass(errors.shippingAddressId)}
-                      disabled={locked || addresses.length === 0}
-                      {...register('shippingAddressId', { setValueAs: asOptionalId })}
-                    >
-                      <option value="">None</option>
-                      {addresses
-                        .filter((address) => address.type !== 'BILLING')
-                        .map((address) => (
-                          <option key={address.id} value={address.id}>
-                            {addressLabel(address)}
-                          </option>
-                        ))}
-                    </select>
-                  </Field>
-                </div>
-              </FieldGroup>
+              <Field label="Subject" htmlFor="subject" className="col-md-8 mb-3">
+                <input
+                  id="subject"
+                  className={inputClass(errors.subject)}
+                  placeholder={`What this ${config.noun} is for`}
+                  disabled={locked}
+                  {...register('subject')}
+                />
+              </Field>
             </div>
-          </div>
+          </FormSection>
 
-          <div className="mb-3">
+          <FormSection
+            title="Currency, tax & addresses"
+            hint="Place of supply decides the tax split"
+          >
+            <div className="row">
+              <Field
+                label="Currency"
+                htmlFor="currencyCode"
+                required
+                error={errors.currencyCode}
+                className="col-md-3 mb-3"
+              >
+                <select
+                  id="currencyCode"
+                  className={selectClass(errors.currencyCode)}
+                  disabled={locked}
+                  {...register('currencyCode')}
+                >
+                  {currencies?.map((entry) => (
+                    <option key={entry.code} value={entry.code}>
+                      {entry.code} — {entry.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              {isForeignCurrency && (
+                <Field
+                  label={`Rate to ${baseCurrencyCode}`}
+                  htmlFor="exchangeRateToBase"
+                  required
+                  error={errors.exchangeRateToBase}
+                  help="Stored on the document; reporting never re-converts it later."
+                  className="col-md-3 mb-3"
+                >
+                  <input
+                    id="exchangeRateToBase"
+                    inputMode="decimal"
+                    className={`${inputClass(errors.exchangeRateToBase)} text-numeric`}
+                    disabled={locked}
+                    {...register('exchangeRateToBase')}
+                  />
+                </Field>
+              )}
+
+              <Field
+                label="Place of supply"
+                htmlFor="placeOfSupplyStateCode"
+                help="State code — decides whether tax is CGST + SGST or IGST"
+                className="col-md-3 mb-3"
+              >
+                <input
+                  id="placeOfSupplyStateCode"
+                  className={inputClass(errors.placeOfSupplyStateCode)}
+                  placeholder="33"
+                  disabled={locked}
+                  {...register('placeOfSupplyStateCode')}
+                />
+              </Field>
+
+              <Field label="Billing address" htmlFor="billingAddressId" className="col-md-6 mb-3">
+                <select
+                  id="billingAddressId"
+                  className={selectClass(errors.billingAddressId)}
+                  disabled={locked || addresses.length === 0}
+                  {...register('billingAddressId', { setValueAs: asOptionalId })}
+                >
+                  <option value="">Customer's default</option>
+                  {addresses
+                    .filter((address) => address.type !== 'SHIPPING')
+                    .map((address) => (
+                      <option key={address.id} value={address.id}>
+                        {addressLabel(address)}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+
+              <Field label="Shipping address" htmlFor="shippingAddressId" className="col-md-6 mb-3">
+                <select
+                  id="shippingAddressId"
+                  className={selectClass(errors.shippingAddressId)}
+                  disabled={locked || addresses.length === 0}
+                  {...register('shippingAddressId', { setValueAs: asOptionalId })}
+                >
+                  <option value="">None</option>
+                  {addresses
+                    .filter((address) => address.type !== 'BILLING')
+                    .map((address) => (
+                      <option key={address.id} value={address.id}>
+                        {addressLabel(address)}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+            </div>
+          </FormSection>
+
+          <div className="items-card">
             <ItemsGrid
               items={items}
               onChange={(next) => setValue('items', next, { shouldDirty: true })}
@@ -525,195 +519,191 @@ export const DocumentEditor = <TRecord,>({ config }: { config: DocumentEditorCon
             )}
           </div>
 
-          <div className="card mb-3">
-            <div className="card-body">
-              <FieldGroup title="Notes & terms">
-                <div className="row">
-                  <Field
-                    label="Message to the customer"
-                    htmlFor="customerMessage"
-                    className="col-12 mb-3"
-                  >
-                    <textarea
-                      id="customerMessage"
-                      rows={2}
-                      className={inputClass(errors.customerMessage)}
-                      disabled={locked}
-                      {...register('customerMessage')}
-                    />
-                  </Field>
+          <FormSection title="Notes & terms" hint="Printed on the document">
+            <div className="row">
+              <Field
+                label="Message to the customer"
+                htmlFor="customerMessage"
+                className="col-12 mb-3"
+              >
+                <textarea
+                  id="customerMessage"
+                  rows={2}
+                  className={inputClass(errors.customerMessage)}
+                  disabled={locked}
+                  {...register('customerMessage')}
+                />
+              </Field>
 
-                  <Field label="Terms & conditions" htmlFor="terms" className="col-md-6 mb-3">
-                    <textarea
-                      id="terms"
-                      rows={5}
-                      className={inputClass(errors.terms)}
-                      disabled={locked}
-                      {...register('terms')}
-                    />
-                  </Field>
+              <Field label="Terms & conditions" htmlFor="terms" className="col-md-6 mb-3">
+                <textarea
+                  id="terms"
+                  rows={5}
+                  className={inputClass(errors.terms)}
+                  disabled={locked}
+                  {...register('terms')}
+                />
+              </Field>
 
-                  <Field label="Notes" htmlFor="notes" className="col-md-6 mb-3">
-                    <textarea
-                      id="notes"
-                      rows={5}
-                      className={inputClass(errors.notes)}
-                      disabled={locked}
-                      {...register('notes')}
-                    />
-                  </Field>
+              <Field label="Notes" htmlFor="notes" className="col-md-6 mb-3">
+                <textarea
+                  id="notes"
+                  rows={5}
+                  className={inputClass(errors.notes)}
+                  disabled={locked}
+                  {...register('notes')}
+                />
+              </Field>
+            </div>
+          </FormSection>
+
+          <FormSection title="Bank details">
+            <div className="row align-items-end">
+              <Field label="Bank account" htmlFor="bankAccountId" className="col-md-6 mb-3">
+                <select
+                  id="bankAccountId"
+                  className={selectClass(errors.bankAccountId)}
+                  disabled={locked}
+                  {...register('bankAccountId', { setValueAs: asOptionalId })}
+                >
+                  <option value="">None</option>
+                  {bankAccounts
+                    ?.filter((account) => account.status === 'ACTIVE')
+                    .map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.bankName} — {account.accountNumber}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+
+              <div className="col-md-6 mb-3">
+                <div className="form-check form-switch">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id="showBankDetails"
+                    disabled={locked}
+                    {...register('showBankDetails')}
+                  />
+                  <label className="form-check-label" htmlFor="showBankDetails">
+                    Print the bank details on this {config.noun}
+                  </label>
                 </div>
-              </FieldGroup>
+              </div>
 
-              <FieldGroup title="Bank details">
-                <div className="row align-items-end">
-                  <Field label="Bank account" htmlFor="bankAccountId" className="col-md-6 mb-3">
-                    <select
-                      id="bankAccountId"
-                      className={selectClass(errors.bankAccountId)}
-                      disabled={locked}
-                      {...register('bankAccountId', { setValueAs: asOptionalId })}
-                    >
-                      <option value="">None</option>
-                      {bankAccounts
-                        ?.filter((account) => account.status === 'ACTIVE')
-                        .map((account) => (
-                          <option key={account.id} value={account.id}>
-                            {account.bankName} — {account.accountNumber}
-                          </option>
-                        ))}
-                    </select>
-                  </Field>
+              <Field
+                label="Payment instructions"
+                htmlFor="paymentInstructions"
+                className="col-12 mb-0"
+              >
+                <textarea
+                  id="paymentInstructions"
+                  rows={2}
+                  className={inputClass(errors.paymentInstructions)}
+                  disabled={locked}
+                  {...register('paymentInstructions')}
+                />
+              </Field>
+            </div>
+          </FormSection>
 
-                  <div className="col-md-6 mb-3">
-                    <div className="form-check form-switch">
-                      <input
-                        className="form-check-input"
-                        type="checkbox"
-                        id="showBankDetails"
-                        disabled={locked}
-                        {...register('showBankDetails')}
-                      />
-                      <label className="form-check-label" htmlFor="showBankDetails">
-                        Print the bank details on this {config.noun}
-                      </label>
-                    </div>
-                  </div>
+          <FormSection title="Template & extra fields">
+            <div className="row">
+              <Field label="Template" htmlFor="templateId" className="col-md-6 mb-3">
+                <select
+                  id="templateId"
+                  className={selectClass(errors.templateId)}
+                  disabled={locked}
+                  {...register('templateId', { setValueAs: asOptionalId })}
+                >
+                  <option value="">Company default</option>
+                  {templatesQuery.data
+                    ?.filter((template) => template.currentVersion !== null)
+                    .map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.name}
+                        {template.isDefault ? ' (default)' : ''}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+            </div>
 
-                  <Field
-                    label="Payment instructions"
-                    htmlFor="paymentInstructions"
-                    className="col-12 mb-0"
-                  >
-                    <textarea
-                      id="paymentInstructions"
-                      rows={2}
-                      className={inputClass(errors.paymentInstructions)}
-                      disabled={locked}
-                      {...register('paymentInstructions')}
-                    />
-                  </Field>
+            {customFields.map((field, index) => (
+              <div className="row g-2 mb-2" key={index}>
+                <div className="col-md-4">
+                  <input
+                    className="form-control form-control-sm"
+                    aria-label={`Extra field ${index + 1} label`}
+                    placeholder="Label"
+                    disabled={locked}
+                    value={field.label}
+                    onChange={(event) =>
+                      setValue(
+                        'customFields',
+                        customFields.map((entry, position) =>
+                          position === index ? { ...entry, label: event.target.value } : entry,
+                        ),
+                        { shouldDirty: true },
+                      )
+                    }
+                  />
                 </div>
-              </FieldGroup>
-
-              <FieldGroup title="Template & extra fields">
-                <div className="row">
-                  <Field label="Template" htmlFor="templateId" className="col-md-6 mb-3">
-                    <select
-                      id="templateId"
-                      className={selectClass(errors.templateId)}
-                      disabled={locked}
-                      {...register('templateId', { setValueAs: asOptionalId })}
-                    >
-                      <option value="">Company default</option>
-                      {templatesQuery.data
-                        ?.filter((template) => template.currentVersion !== null)
-                        .map((template) => (
-                          <option key={template.id} value={template.id}>
-                            {template.name}
-                            {template.isDefault ? ' (default)' : ''}
-                          </option>
-                        ))}
-                    </select>
-                  </Field>
+                <div className="col-md-7">
+                  <input
+                    className="form-control form-control-sm"
+                    aria-label={`Extra field ${index + 1} value`}
+                    placeholder="Value"
+                    disabled={locked}
+                    value={field.value}
+                    onChange={(event) =>
+                      setValue(
+                        'customFields',
+                        customFields.map((entry, position) =>
+                          position === index ? { ...entry, value: event.target.value } : entry,
+                        ),
+                        { shouldDirty: true },
+                      )
+                    }
+                  />
                 </div>
-
-                {customFields.map((field, index) => (
-                  <div className="row g-2 mb-2" key={index}>
-                    <div className="col-md-4">
-                      <input
-                        className="form-control form-control-sm"
-                        aria-label={`Extra field ${index + 1} label`}
-                        placeholder="Label"
-                        disabled={locked}
-                        value={field.label}
-                        onChange={(event) =>
-                          setValue(
-                            'customFields',
-                            customFields.map((entry, position) =>
-                              position === index ? { ...entry, label: event.target.value } : entry,
-                            ),
-                            { shouldDirty: true },
-                          )
-                        }
-                      />
-                    </div>
-                    <div className="col-md-7">
-                      <input
-                        className="form-control form-control-sm"
-                        aria-label={`Extra field ${index + 1} value`}
-                        placeholder="Value"
-                        disabled={locked}
-                        value={field.value}
-                        onChange={(event) =>
-                          setValue(
-                            'customFields',
-                            customFields.map((entry, position) =>
-                              position === index ? { ...entry, value: event.target.value } : entry,
-                            ),
-                            { shouldDirty: true },
-                          )
-                        }
-                      />
-                    </div>
-                    <div className="col-md-1">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-secondary"
-                        disabled={locked}
-                        onClick={() =>
-                          setValue(
-                            'customFields',
-                            customFields.filter((_, position) => position !== index),
-                            { shouldDirty: true },
-                          )
-                        }
-                      >
-                        <Trash2 size={13} aria-hidden />
-                        <span className="visually-hidden">Remove extra field {index + 1}</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {customFields.length < 10 && (
+                <div className="col-md-1">
                   <button
                     type="button"
                     className="btn btn-sm btn-outline-secondary"
                     disabled={locked}
                     onClick={() =>
-                      setValue('customFields', [...customFields, { label: '', value: '' }], {
-                        shouldDirty: true,
-                      })
+                      setValue(
+                        'customFields',
+                        customFields.filter((_, position) => position !== index),
+                        { shouldDirty: true },
+                      )
                     }
                   >
-                    <Plus size={13} className="me-1" aria-hidden />
-                    Add a field
+                    <Trash2 size={13} aria-hidden />
+                    <span className="visually-hidden">Remove extra field {index + 1}</span>
                   </button>
-                )}
-              </FieldGroup>
-            </div>
-          </div>
+                </div>
+              </div>
+            ))}
+
+            {customFields.length < 10 && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                disabled={locked}
+                onClick={() =>
+                  setValue('customFields', [...customFields, { label: '', value: '' }], {
+                    shouldDirty: true,
+                  })
+                }
+              >
+                <Plus size={13} className="me-1" aria-hidden />
+                Add a field
+              </button>
+            )}
+          </FormSection>
         </div>
 
         <div className="col-12 col-xxl-4">

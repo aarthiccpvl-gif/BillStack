@@ -32,6 +32,10 @@ export const templatesApi = {
     description?: string | null;
   }) => apiClient.post<TemplateRecord>('/templates', input),
 
+  /** Name and description only — the layout and config belong to a version. */
+  update: (id: number, input: { name?: string; description?: string | null }) =>
+    apiClient.patch<TemplateRecord>(`/templates/${id}`, input),
+
   duplicate: (id: number) => apiClient.post<TemplateRecord>(`/templates/${id}/duplicate`),
   setDefault: (id: number) => apiClient.post<TemplateRecord>(`/templates/${id}/set-default`),
 

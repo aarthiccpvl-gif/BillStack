@@ -125,9 +125,10 @@ export const ItemsGrid = ({
 
   return (
     <div className="card">
-      <div className="card-header bg-white d-flex justify-content-between align-items-center">
-        <span className="label-caps">Items</span>
-        <span className="small text-secondary d-none d-lg-inline">
+      <div className="card-header form-section__header">
+        <span className="form-section__mark" aria-hidden />
+        <h2 className="form-section__title">Items</h2>
+        <span className="form-section__hint d-none d-lg-inline">
           Enter adds a row · Alt+↑/↓ reorders
         </span>
       </div>
@@ -165,8 +166,8 @@ export const ItemsGrid = ({
                   <td>
                     <div className="d-flex gap-1">
                       <select
-                        className="form-select form-select-sm"
-                        style={{ maxWidth: '2.6rem' }}
+                        className="form-select form-select-sm select-compact"
+                        style={{ maxWidth: '3.25rem' }}
                         aria-label={`Pick a saved item for line ${index + 1}`}
                         disabled={disabled}
                         value=""

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileDown, RefreshCw } from 'lucide-react';
 import { ApiError } from '@/services/api-client';
@@ -25,6 +25,12 @@ interface Props {
 
 const ZOOM_STEPS = [0.5, 0.62, 0.8, 1] as const;
 
+/** A4 width in CSS pixels: 210mm at the CSS reference of 96dpi. */
+const A4_WIDTH_PX = (210 / 25.4) * 96;
+
+/** Chosen when zoom is "fit": whatever scale makes the page exactly fill the pane. */
+const FIT = 'fit';
+
 export const DocumentPreviewCard = ({
   cacheKey,
   fetchHtml,
@@ -33,7 +39,39 @@ export const DocumentPreviewCard = ({
   onDownloadPdf,
   downloading = false,
 }: Props) => {
-  const [zoom, setZoom] = useState<number>(0.62);
+  /*
+   * "Fit" is the default because the pane is not always wide enough for even the
+   * smallest fixed step: on a phone the card is about 300px against an A4 page of
+   * 794px, so 50% still overflows and the old `overflow: hidden` simply clipped
+   * the right-hand edge of the document off. Fit is measured, so it is right at
+   * every width; the fixed steps stay for reading detail, and the pane pans.
+   */
+  const [zoomChoice, setZoomChoice] = useState<number | typeof FIT>(FIT);
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const [paneWidth, setPaneWidth] = useState(0);
+
+  useEffect(() => {
+    const pane = paneRef.current;
+    if (!pane) return undefined;
+
+    const measure = () => setPaneWidth(pane.getBoundingClientRect().width);
+    measure(); // once up front, so the first paint is already the right scale
+
+    /* ResizeObserver catches the sidebar opening or a column reflowing, not just
+       a window resize. It is absent in jsdom and in older browsers, where the
+       window listener is a coarser but adequate stand-in. */
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, []);
+
+  const fitZoom = paneWidth > 0 ? paneWidth / A4_WIDTH_PX : 0.62;
+  const zoom = zoomChoice === FIT ? fitZoom : zoomChoice;
 
   const preview = useQuery({
     queryKey: cacheKey,
@@ -45,13 +83,14 @@ export const DocumentPreviewCard = ({
 
   return (
     <div className="card position-sticky" style={{ top: '4.5rem' }}>
-      <div className="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span className="label-caps">
+      <div className="card-header form-section__header flex-wrap">
+        <span className="form-section__mark" aria-hidden />
+        <h2 className="form-section__title">
           Document preview
           {preview.isFetching && (
             <RefreshCw size={12} className="ms-2 text-secondary" aria-hidden />
           )}
-        </span>
+        </h2>
 
         <div className="d-flex align-items-center gap-2">
           <label className="small text-secondary mb-0" htmlFor="preview-zoom">
@@ -61,9 +100,12 @@ export const DocumentPreviewCard = ({
             id="preview-zoom"
             className="form-select form-select-sm"
             style={{ width: 'auto' }}
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
+            value={zoomChoice}
+            onChange={(event) =>
+              setZoomChoice(event.target.value === FIT ? FIT : Number(event.target.value))
+            }
           >
+            <option value={FIT}>Fit ({Math.round(fitZoom * 100)}%)</option>
             {ZOOM_STEPS.map((step) => (
               <option key={step} value={step}>
                 {Math.round(step * 100)}%
@@ -95,7 +137,11 @@ export const DocumentPreviewCard = ({
         </div>
       </div>
 
-      <div className="card-body p-0 overflow-hidden" style={{ background: '#f1f3f5' }}>
+      <div
+        ref={paneRef}
+        className="card-body p-0"
+        style={{ background: '#f1f3f5', overflowX: 'auto' }}
+      >
         {!enabled && <div className="p-5 text-center text-secondary small">{placeholder}</div>}
 
         {enabled && preview.isError && (
@@ -110,9 +156,10 @@ export const DocumentPreviewCard = ({
           <div
             style={{
               /* The frame is a true A4 page scaled down; reserve the scaled height
-                 so the card does not collapse behind the transformed content. */
+                 and width so the card neither collapses behind the transformed
+                 content nor clips it. */
               height: `calc(297mm * ${zoom})`,
-              overflow: 'hidden',
+              width: A4_WIDTH_PX * zoom,
             }}
           >
             {preview.data ? (

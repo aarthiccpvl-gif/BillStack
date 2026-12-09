@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, FileText, Plus, ReceiptText, Star } from 'lucide-react';
+import { Copy, FileText, Pencil, Plus, ReceiptText, Star } from 'lucide-react';
 import { PERMISSIONS, type TemplateRecord } from '@app/shared';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState } from '@/components/states';
@@ -10,6 +10,7 @@ import { useAuth } from '@/app/AuthProvider';
 import { ApiError } from '@/services/api-client';
 import { templateKeys, templatesApi } from '@/services/templates-api';
 import { NewTemplateModal } from './NewTemplateModal';
+import { RenameTemplateModal } from './RenameTemplateModal';
 
 const VERSION_BADGE: Record<string, string> = {
   PUBLISHED: 'text-bg-success',
@@ -21,10 +22,12 @@ const TemplateCard = ({
   template,
   canManage,
   canPublish,
+  onRename,
 }: {
   template: TemplateRecord;
   canManage: boolean;
   canPublish: boolean;
+  onRename: (template: TemplateRecord) => void;
 }) => {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -90,6 +93,17 @@ const TemplateCard = ({
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary"
+              onClick={() => onRename(template)}
+            >
+              <Pencil size={14} className="me-1" aria-hidden />
+              Rename
+            </button>
+          )}
+
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
               disabled={duplicateMutation.isPending}
               onClick={() => duplicateMutation.mutate()}
             >
@@ -128,6 +142,7 @@ export const TemplatesPage = () => {
 
   const [tab, setTab] = useState<'INVOICE' | 'QUOTATION'>('INVOICE');
   const [newOpen, setNewOpen] = useState(false);
+  const [renaming, setRenaming] = useState<TemplateRecord | null>(null);
 
   const query = useQuery({
     queryKey: templateKeys.list(tab),
@@ -206,11 +221,13 @@ export const TemplatesPage = () => {
             template={template}
             canManage={canManage}
             canPublish={canPublish}
+            onRename={setRenaming}
           />
         ))}
       </div>
 
       <NewTemplateModal open={newOpen} docType={tab} onClose={() => setNewOpen(false)} />
+      <RenameTemplateModal template={renaming} onClose={() => setRenaming(null)} />
     </>
   );
 };

@@ -207,7 +207,7 @@ export const AuditLogPage = () => {
       <div className="card">
         <div className="card-header bg-white">
           <div className="row g-2 align-items-end">
-            <div className="col-6 col-lg-3">
+            <div className="col-12 col-sm-6 col-lg-3">
               <label className="form-label small text-secondary mb-1" htmlFor="audit-action">
                 Action
               </label>
@@ -229,7 +229,7 @@ export const AuditLogPage = () => {
               </select>
             </div>
 
-            <div className="col-6 col-lg-2">
+            <div className="col-12 col-sm-6 col-lg-2">
               <label className="form-label small text-secondary mb-1" htmlFor="audit-entity">
                 Record type
               </label>

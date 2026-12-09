@@ -103,7 +103,7 @@ export const PaymentPanel = ({
         {canRecord && (
           <div className="border-top mt-3 pt-3">
             <div className="row g-2">
-              <div className="col-6">
+              <div className="col-12 col-sm-6">
                 <label className="form-label small text-secondary mb-1" htmlFor="amount-paid">
                   Amount received
                 </label>
@@ -115,7 +115,7 @@ export const PaymentPanel = ({
                   onChange={(event) => setAmount(event.target.value)}
                 />
               </div>
-              <div className="col-6">
+              <div className="col-12 col-sm-6">
                 <label className="form-label small text-secondary mb-1" htmlFor="paid-on">
                   Received on
                 </label>

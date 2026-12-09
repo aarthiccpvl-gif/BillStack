@@ -174,6 +174,68 @@ export const createTemplate = async (
   return toRecord(created);
 };
 
+/**
+ * Rename a template, and reword its description.
+ *
+ * `key` is deliberately left alone. It was derived from the name when the
+ * template was created, but it is an identifier, not a label: rewriting it on
+ * every rename would churn the uniqueness constraint for no benefit, and a key
+ * that tracks a display name is a key nobody can rely on. The name is what
+ * people read; the key is what the row is.
+ *
+ * The name still has to stay unique within its document type, because a list of
+ * two templates both called "Corporate" is a list nobody can use.
+ */
+export const updateTemplate = async (
+  id: number,
+  input: { name?: string; description?: string | null },
+): Promise<TemplateRecord> => {
+  const existing = await prisma.template.findUnique({ where: { id } });
+  if (!existing) throw new NotFoundError('Template');
+
+  if (input.name && input.name !== existing.name) {
+    const clash = await prisma.template.findFirst({
+      where: {
+        docType: existing.docType,
+        name: input.name,
+        id: { not: id },
+      },
+      select: { id: true },
+    });
+
+    if (clash) {
+      throw new ConflictError('A template with that name already exists for this type.');
+    }
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const template = await tx.template.update({
+      where: { id },
+      data: {
+        ...(input.name === undefined ? {} : { name: input.name }),
+        ...(input.description === undefined ? {} : { description: input.description }),
+      },
+      include: templateInclude,
+    });
+
+    await recordAudit(
+      {
+        action: 'TEMPLATE_UPDATED',
+        entityType: 'TEMPLATE',
+        entityId: template.id,
+        entityLabel: `${template.name} (${template.docType})`,
+        previousData: { name: existing.name, description: existing.description },
+        newData: { name: template.name, description: template.description },
+      },
+      tx,
+    );
+
+    return template;
+  });
+
+  return toRecord(updated);
+};
+
 export const duplicateTemplate = async (id: number, actorId: number): Promise<TemplateRecord> => {
   const source = await prisma.template.findUnique({ where: { id }, include: templateInclude });
   if (!source) throw new NotFoundError('Template');

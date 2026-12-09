@@ -347,7 +347,7 @@ export const TemplateConfigForm = ({ config, onChange, disabled }: Props) => {
               </div>
 
               {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
-                <div className="col-3" key={side}>
+                <div className="col-6 col-sm-3" key={side}>
                   <label className="form-label small" htmlFor={`margin-${side}`}>
                     {side} ({config.layout.marginsMm[side]}mm)
                   </label>

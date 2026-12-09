@@ -236,6 +236,7 @@ export const buildDocumentData = async (
           accountNumber: bank.accountNumber,
           ifsc: bank.ifsc,
           swift: bank.swift,
+          micr: bank.micr,
           branch: bank.branch,
           paymentInstructions: source.paymentInstructions ?? bank.paymentInstructions,
         }

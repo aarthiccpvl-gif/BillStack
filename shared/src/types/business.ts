@@ -53,6 +53,7 @@ export interface BankAccountRecord {
   accountNumber: string;
   ifsc: string | null;
   swift: string | null;
+  micr: string | null;
   branch: string | null;
   currencyCode: string | null;
   paymentInstructions: string | null;

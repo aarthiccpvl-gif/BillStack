@@ -275,6 +275,7 @@ const toBankRecord = (account: {
   accountNumber: string;
   ifsc: string | null;
   swift: string | null;
+  micr: string | null;
   branch: string | null;
   currencyCode: string | null;
   paymentInstructions: string | null;
@@ -287,6 +288,7 @@ const toBankRecord = (account: {
   accountNumber: account.accountNumber,
   ifsc: account.ifsc,
   swift: account.swift,
+  micr: account.micr,
   branch: account.branch,
   currencyCode: account.currencyCode,
   paymentInstructions: account.paymentInstructions,

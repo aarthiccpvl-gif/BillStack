@@ -219,7 +219,7 @@ export const DashboardPage = () => {
       )}
 
       <div className="row g-3 mb-3">
-        <div className="col-6 col-xl-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <Kpi
             label="Outstanding"
             value={money(summary?.invoices.outstandingBase)}
@@ -229,7 +229,7 @@ export const DashboardPage = () => {
             feature
           />
         </div>
-        <div className="col-6 col-xl-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <Kpi
             label="Overdue"
             value={money(summary?.invoices.overdueBase)}
@@ -243,7 +243,7 @@ export const DashboardPage = () => {
             to="/invoices"
           />
         </div>
-        <div className="col-6 col-xl-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <Kpi
             label="Billed"
             value={money(summary?.invoices.billedBase)}
@@ -252,7 +252,7 @@ export const DashboardPage = () => {
             to="/invoices"
           />
         </div>
-        <div className="col-6 col-xl-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <Kpi
             label="Quotations in play"
             value={money(summary?.quotations.openValueBase)}
@@ -266,7 +266,7 @@ export const DashboardPage = () => {
       <div className="row g-3 mb-3">
         <div className="col-12 col-xl-8">
           <div className="card h-100">
-            <div className="card-header bg-white d-flex justify-content-between align-items-center">
+            <div className="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
               <span className="label-caps">Month by month</span>
               <div className="btn-group btn-group-sm">
                 <button

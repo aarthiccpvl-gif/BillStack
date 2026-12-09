@@ -120,6 +120,31 @@ export const issueInvoice = async (id: bigint, actorId: number): Promise<Invoice
     );
   }
 
+  const company = await prisma.companySettings.findUnique({
+    where: { id: 1 },
+    select: { isConfigured: true },
+  });
+  const snapshot = existing.companySnapshot as {
+    name?: unknown;
+    address?: { line1?: unknown; city?: unknown; stateCode?: unknown } | null;
+  } | null;
+  const snapshotIsConfigured =
+    typeof snapshot?.name === 'string' &&
+    snapshot.name.trim().length > 2 &&
+    snapshot.name.trim().toLowerCase() !== 'your company' &&
+    typeof snapshot.address?.line1 === 'string' &&
+    Boolean(snapshot.address.line1.trim()) &&
+    typeof snapshot.address.city === 'string' &&
+    Boolean(snapshot.address.city.trim()) &&
+    typeof snapshot.address.stateCode === 'string' &&
+    Boolean(snapshot.address.stateCode.trim());
+
+  if (!company?.isConfigured || !snapshotIsConfigured) {
+    throw new BusinessRuleError(
+      'Complete Company Settings, then edit and save this draft so it captures the company details before issuing.',
+    );
+  }
+
   await applyStatus(id, existing, 'ISSUED', actorId);
   return getInvoice(id);
 };

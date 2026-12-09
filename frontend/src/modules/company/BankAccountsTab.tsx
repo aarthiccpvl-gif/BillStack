@@ -282,7 +282,15 @@ export const BankAccountsTab = ({ canEdit }: { canEdit: boolean }) => {
                         />
                       </Field>
 
-                      <Field label="SWIFT" htmlFor="swift" className="col-md-3 mb-3">
+                      <Field label="MICR" htmlFor="micr" className="col-md-3 mb-3">
+                      <input
+                        id="micr"
+                        className={inputClass(form.formState.errors.micr)}
+                        {...form.register('micr')}
+                      />
+                    </Field>
+
+                    <Field label="SWIFT" htmlFor="swift" className="col-md-3 mb-3">
                         <input
                           id="swift"
                           className={inputClass(form.formState.errors.swift)}

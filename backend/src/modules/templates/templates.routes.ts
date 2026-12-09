@@ -125,6 +125,26 @@ templatesRouter.post(
   }),
 );
 
+/* Name and description only. The layout and the config belong to a version. */
+const updateTemplateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(255).nullable(),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
+
+templatesRouter.patch(
+  '/:id',
+  requirePermission(PERMISSIONS.TEMPLATE_UPDATE),
+  validateParams(idParamSchema),
+  validateBody(updateTemplateSchema),
+  asyncHandler(async (req: Request, res: Response) => {
+    const { id } = parsedParams(res, idParamSchema);
+    sendSuccess(res, await service.updateTemplate(id, parsedBody(req, updateTemplateSchema)));
+  }),
+);
+
 templatesRouter.post(
   '/:id/duplicate',
   requirePermission(PERMISSIONS.TEMPLATE_CREATE),

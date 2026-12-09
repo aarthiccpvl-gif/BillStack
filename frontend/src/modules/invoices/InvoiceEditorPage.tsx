@@ -34,7 +34,7 @@ const InvoiceDateFields = ({ register, errors, disabled }: DateFieldsProps) => (
       htmlFor="documentDate"
       required
       error={errors.documentDate}
-      className="col-md-2 mb-3"
+      className="col-md-4 mb-3"
     >
       <input
         id="documentDate"
@@ -50,7 +50,7 @@ const InvoiceDateFields = ({ register, errors, disabled }: DateFieldsProps) => (
       htmlFor="paymentTermsDays"
       help="Days. Leave the due date blank and it follows from this."
       error={errors.paymentTermsDays}
-      className="col-md-2 mb-3"
+      className="col-md-4 mb-3"
     >
       <input
         id="paymentTermsDays"
@@ -66,7 +66,7 @@ const InvoiceDateFields = ({ register, errors, disabled }: DateFieldsProps) => (
       />
     </Field>
 
-    <Field label="Due date" htmlFor="dueDate" error={errors.dueDate} className="col-md-2 mb-3">
+    <Field label="Due date" htmlFor="dueDate" error={errors.dueDate} className="col-md-4 mb-3">
       <input
         id="dueDate"
         type="date"

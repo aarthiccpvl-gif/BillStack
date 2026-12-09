@@ -69,6 +69,13 @@ $app-shadow: 0 2px 10px rgba(19, 28, 23, 0.05);
 $app-shadow-lg: 0 12px 32px rgba(19, 28, 23, 0.1);
 
 // components
+//
+// Bootstrap defaults $card-bg and $input-bg to $body-bg. With a tinted body that
+// makes cards, inputs and the page one flat colour — no paper, no ground, and a
+// long form reads as an undifferentiated wall. These two lines are what make the
+// "white cards on moss" above actually true.
+$card-bg: $white;
+$input-bg: $white;
 $card-border-color: $gray-200;
 $card-border-radius: $border-radius-lg;
 $card-cap-bg: $white;

@@ -57,12 +57,19 @@ export const ReportsPage = () => {
    * (₹ and $ do not group the same way), dates as "22 Aug 2026" rather than as
    * an ISO string that wraps across two lines in a narrow column.
    */
-  /** A date must not wrap: "Aug 22, 2026" over three lines is unreadable. */
+  /**
+   * A date must not wrap: "Aug 22, 2026" over three lines is unreadable.
+   *
+   * Currency is flagged `secondary`, but it is the one "secondary" column that
+   * must never be dropped: totals here are per currency and are never summed
+   * across them, so an amount without its currency is not a shorter answer, it
+   * is an ambiguous one. Everything else secondary still folds away below xl.
+   */
   const cellClass = (column: ReportColumn): string =>
     [
       column.numeric ? 'text-numeric' : '',
       column.date ? 'text-nowrap' : '',
-      column.secondary ? 'd-none d-xl-table-cell' : '',
+      column.secondary && column.key !== 'currencyCode' ? 'd-none d-xl-table-cell' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -217,7 +224,7 @@ export const ReportsPage = () => {
             </div>
 
             {showFilter.customer && (
-              <div className="col-6 col-lg-2">
+              <div className="col-12 col-sm-6 col-lg-2">
                 <label className="form-label small text-secondary mb-1" htmlFor="report-customer">
                   Customer
                 </label>
@@ -257,7 +264,7 @@ export const ReportsPage = () => {
             </div>
 
             {showFilter.status && (
-              <div className="col-6 col-lg-2">
+              <div className="col-12 col-sm-6 col-lg-2">
                 <label className="form-label small text-secondary mb-1" htmlFor="report-status">
                   Status
                 </label>
@@ -309,7 +316,7 @@ export const ReportsPage = () => {
             )}
 
             {showFilter.outstanding && (
-              <div className="col-6 col-lg-2">
+              <div className="col-12 col-sm-6 col-lg-2">
                 <div className="form-check form-switch">
                   <input
                     className="form-check-input"

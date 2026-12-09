@@ -111,6 +111,7 @@ export interface DocumentBank {
   accountNumber: string;
   ifsc?: string | null;
   swift?: string | null;
+  micr?: string | null;
   branch?: string | null;
   paymentInstructions?: string | null;
 }

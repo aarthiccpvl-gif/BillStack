@@ -47,7 +47,7 @@ const ACTION_LABELS: Partial<Record<QuotationStatus, string>> = {
 };
 
 const Detail = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <div className="col-6 mb-3">
+  <div className="col-12 col-sm-6 mb-3">
     <div className="label-caps">{label}</div>
     <div>{value || <span className="text-secondary">—</span>}</div>
   </div>
@@ -270,7 +270,7 @@ export const QuotationDetailPage = () => {
             <label className="form-label" htmlFor="status-reason">
               Reason for marking this {ACTION_LABELS[pendingStatus]?.toLowerCase() ?? 'change'}
             </label>
-            <div className="d-flex gap-2">
+            <div className="d-flex flex-column flex-sm-row gap-2">
               <input
                 id="status-reason"
                 className="form-control"

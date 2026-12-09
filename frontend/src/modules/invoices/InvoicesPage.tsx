@@ -231,7 +231,7 @@ export const InvoicesPage = () => {
               </form>
             </div>
 
-            <div className="col-6 col-lg-2">
+            <div className="col-12 col-sm-6 col-lg-2">
               <label className="form-label small text-secondary mb-1" htmlFor="filter-status">
                 Status
               </label>
@@ -254,7 +254,7 @@ export const InvoicesPage = () => {
               </select>
             </div>
 
-            <div className="col-6 col-lg-2">
+            <div className="col-12 col-sm-6 col-lg-2">
               <label className="form-label small text-secondary mb-1" htmlFor="filter-customer">
                 Customer
               </label>
@@ -276,7 +276,7 @@ export const InvoicesPage = () => {
               </select>
             </div>
 
-            <div className="col-6 col-lg-1">
+            <div className="col-6 col-sm-4 col-lg-1">
               <label className="form-label small text-secondary mb-1" htmlFor="filter-currency">
                 Currency
               </label>
@@ -298,7 +298,7 @@ export const InvoicesPage = () => {
               </select>
             </div>
 
-            <div className="col-6 col-lg-3">
+            <div className="col-12 col-lg-3">
               <span className="form-label small text-secondary mb-1 d-block">Date range</span>
               <div className="input-group input-group-sm">
                 <input

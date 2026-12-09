@@ -13,9 +13,17 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
+/**
+ * The heading block and its action row.
+ *
+ * Both halves have to be able to give way. The actions row wraps because a
+ * detail page passes it as many as seven buttons, and a row that cannot break
+ * pushes the whole page sideways on a phone; the heading gets `min-width: 0` so
+ * a long document number shrinks rather than doing the same.
+ */
 export const PageHeader = ({ title, description, breadcrumbs, actions }: PageHeaderProps) => (
   <div className="page-header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
-    <div>
+    <div className="page-header__heading">
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label="Breadcrumb">
           <ol className="breadcrumb mb-1 small">

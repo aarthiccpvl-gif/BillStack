@@ -360,6 +360,8 @@ model CompanyBankAccount {
   accountNumber       String       @map("account_number") @db.VarChar(60)
   ifsc                String?      @db.VarChar(20)
   swift               String?      @db.VarChar(20)
+  /// Printed on the payment block of an Indian invoice alongside IFSC.
+  micr                String?      @db.VarChar(20)
   branch              String?      @db.VarChar(150)
   /// Set when an account should only be offered for one currency (a USD invoice
   /// usually prints a different account than an INR one).

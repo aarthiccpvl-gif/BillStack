@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarRange, CircleUserRound, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { CalendarRange, CircleUserRound, KeyRound, LogOut, Menu, UserRound } from 'lucide-react';
 import { ApiStatus } from '@/components/ApiStatus';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { useAuth } from '@/app/AuthProvider';
 import { useFinancialYear } from '@/app/FinancialYearProvider';
 
-/** Global search, environment status and the account menu. */
-export const Topbar = () => {
+/** The menu button (phones and tablets), global search, status and the account menu. */
+export const Topbar = ({ navOpen, onToggleNav }: { navOpen: boolean; onToggleNav: () => void }) => {
   const { user, logout } = useAuth();
   const { years, selection, setSelection, isLoading } = useFinancialYear();
   const navigate = useNavigate();
@@ -21,6 +21,18 @@ export const Topbar = () => {
 
   return (
     <header className="app-topbar">
+      {/* The only way into the navigation below `lg`, where the sidebar is a drawer. */}
+      <button
+        type="button"
+        className="app-topbar__menu d-lg-none"
+        aria-label="Main menu"
+        aria-expanded={navOpen}
+        aria-controls="main-navigation"
+        onClick={onToggleNav}
+      >
+        <Menu size={20} aria-hidden />
+      </button>
+
       <GlobalSearch />
 
       <div className="app-topbar__spacer" />

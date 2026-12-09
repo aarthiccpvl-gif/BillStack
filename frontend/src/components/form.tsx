@@ -68,3 +68,31 @@ export const FieldGroup = ({ title, children }: { title: string; children: React
     {children}
   </fieldset>
 );
+
+/**
+ * A titled section of an editor, as its own card.
+ *
+ * A long form reads as a short stack of named parts rather than one continuous
+ * wall of inputs: each part gets its own surface and its own header, so the eye
+ * has somewhere to rest and a place to come back to. `hint` is for the one line
+ * of context a section sometimes needs — say what the fields decide, not what
+ * they are called.
+ */
+export const FormSection = ({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) => (
+  <section className="card form-section">
+    <header className="card-header form-section__header">
+      <span className="form-section__mark" aria-hidden />
+      <h2 className="form-section__title">{title}</h2>
+      {hint && <span className="form-section__hint">{hint}</span>}
+    </header>
+    <div className="card-body form-section__body">{children}</div>
+  </section>
+);

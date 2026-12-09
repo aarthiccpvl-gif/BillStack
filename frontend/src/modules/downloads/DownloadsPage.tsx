@@ -184,7 +184,7 @@ export const DownloadsPage = () => {
       <div className="card">
         <div className="card-header bg-white">
           <div className="row g-2 align-items-end">
-            <div className="col-6 col-lg-2">
+            <div className="col-12 col-sm-6 col-lg-2">
               <label className="form-label small text-secondary mb-1" htmlFor="download-type">
                 Document type
               </label>
@@ -228,7 +228,7 @@ export const DownloadsPage = () => {
               </form>
             </div>
 
-            <div className="col-6 col-lg-2">
+            <div className="col-12 col-sm-6 col-lg-2">
               <label className="form-label small text-secondary mb-1" htmlFor="download-status">
                 Status
               </label>
@@ -251,7 +251,7 @@ export const DownloadsPage = () => {
               </select>
             </div>
 
-            <div className="col-6 col-lg-2">
+            <div className="col-12 col-sm-6 col-lg-2">
               <label className="form-label small text-secondary mb-1" htmlFor="download-customer">
                 Customer
               </label>

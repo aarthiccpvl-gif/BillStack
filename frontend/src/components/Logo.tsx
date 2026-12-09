@@ -1,19 +1,19 @@
-import { APP_TAGLINE, APP_TITLE } from '@/constants/app';
+import { APP_TAGLINE, APP_TITLE_PARTS } from '@/constants/app';
 
 /**
  * The brand mark.
  *
- * A document with a torn receipt edge, and a rising line cut through it: the two
- * things this application is actually about — the paper you send someone, and
- * whether the money is going up. The rising line is the lime accent, which is
- * the only place that colour appears at this size, so the mark is recognisable
- * in a browser tab at 16px.
+ * BillStack is named for what it holds, so the mark is literally that: three
+ * sheets in a pile, tapering as they recede, the front one picked out in the
+ * accent. The taper is what stops it reading as a hamburger menu — three
+ * equal bars would, three narrowing ones cannot.
  *
  * Drawn rather than imported: an SVG in the bundle needs no network request, is
- * crisp at every size, and inherits the theme's own colours.
+ * crisp at every size, and survives being shrunk to a 16px browser tab, which is
+ * the size that decides whether a mark is any good.
  */
 
-const MARK_ID = 'app-logo-gradient';
+const MARK_ID = 'billstack-mark';
 
 export const LogoMark = ({ size = 28, title }: { size?: number; title?: string }) => (
   <svg
@@ -37,35 +37,20 @@ export const LogoMark = ({ size = 28, title }: { size?: number; title?: string }
     {/* The tile. */}
     <rect width="32" height="32" rx="9" fill={`url(#${MARK_ID})`} />
 
-    {/* The document, with the zig-zag a receipt tears along. */}
-    <path
-      d="M9 8.5A1.5 1.5 0 0 1 10.5 7h11A1.5 1.5 0 0 1 23 8.5v14.2l-2.33-1.6-2.34 1.6-2.33-1.6-2.34 1.6-2.33-1.6L9 22.7V8.5Z"
-      fill="#FFFFFF"
-      fillOpacity="0.93"
-    />
-
-    {/* The line that rises: three points and an arrowhead, in the accent. */}
-    <path
-      d="m12.2 17.6 3.1-3.3 2.3 2 3.2-4"
-      stroke="#9CCC3C"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M18.4 12.1h2.8v2.8"
-      stroke="#9CCC3C"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+    {/* The stack: back and middle sheets recede, the front one is the live bill. */}
+    <rect x="10" y="6.8" width="12" height="4.2" rx="2.1" fill="#FFFFFF" fillOpacity="0.32" />
+    <rect x="8.5" y="13.1" width="15" height="4.4" rx="2.2" fill="#FFFFFF" fillOpacity="0.62" />
+    <rect x="7" y="19.6" width="18" height="5.6" rx="2.4" fill="#9CCC3C" />
   </svg>
 );
 
 /**
- * Mark plus wordmark. `tagline` is for the places with room to say what the
- * product is — the sign-in screen — and is left off in the sidebar, where the
- * navigation underneath already answers the question.
+ * Mark plus wordmark.
+ *
+ * The wordmark is set in two tones so the compound name reads as two words
+ * without a space or a capital doing all the work. `tagline` is for the places
+ * with room to say what the product is — the sign-in screen — and is left off in
+ * the sidebar, where the navigation underneath already answers the question.
  */
 export const Logo = ({
   size = 28,
@@ -75,12 +60,17 @@ export const Logo = ({
   size?: number;
   tagline?: boolean;
   className?: string;
-}) => (
-  <span className={`app-logo${className ? ` ${className}` : ''}`}>
-    <LogoMark size={size} />
-    <span className="app-logo__wordmark">
-      {APP_TITLE}
-      {tagline && <span className="app-logo__tagline">{APP_TAGLINE}</span>}
+}) => {
+  const [first, second] = APP_TITLE_PARTS;
+
+  return (
+    <span className={`app-logo${className ? ` ${className}` : ''}`}>
+      <LogoMark size={size} />
+      <span className="app-logo__wordmark">
+        {first}
+        <span className="app-logo__accent">{second}</span>
+        {tagline && <span className="app-logo__tagline">{APP_TAGLINE}</span>}
+      </span>
     </span>
-  </span>
-);
+  );
+};

@@ -30,17 +30,27 @@ import { PaymentPanel } from './PaymentPanel';
 type EndAction = 'cancel' | 'void';
 
 const Detail = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <div className="col-6 mb-3">
+  <div className="col-12 col-sm-6 mb-3">
     <div className="label-caps">{label}</div>
     <div>{value || <span className="text-secondary">—</span>}</div>
   </div>
 );
 
-const TimelineRow = ({ label, at }: { label: string; at: string | null }) =>
+const TimelineRow = ({
+  label,
+  at,
+  dateOnly = false,
+}: {
+  label: string;
+  at: string | null;
+  dateOnly?: boolean;
+}) =>
   at ? (
     <li className="d-flex justify-content-between border-top py-2 small">
       <span>{label}</span>
-      <span className="text-secondary">{formatDateTime(at)}</span>
+      <span className="text-secondary">
+        {dateOnly ? formatDate(at.slice(0, 10)) : formatDateTime(at)}
+      </span>
     </li>
   ) : null;
 
@@ -275,7 +285,7 @@ export const InvoiceDetailPage = () => {
                 ? 'The number stays used and the record is kept, so the gap in the sequence stays explainable.'
                 : 'The figures are kept exactly as they are; only the status says the document no longer stands.'}
             </p>
-            <div className="d-flex gap-2">
+            <div className="d-flex flex-column flex-sm-row gap-2">
               <input
                 id="end-reason"
                 className="form-control"
@@ -434,7 +444,7 @@ export const InvoiceDetailPage = () => {
                   <TimelineRow label="Issued" at={invoice.issuedAt} />
                   <TimelineRow label="Sent" at={invoice.sentAt} />
                   <TimelineRow label="First viewed" at={invoice.firstViewedAt} />
-                  <TimelineRow label="Paid" at={invoice.paidAt} />
+                  <TimelineRow label="Paid" at={invoice.paidAt} dateOnly />
                   <TimelineRow label="Cancelled" at={invoice.cancelledAt} />
                   <TimelineRow label="Voided" at={invoice.voidedAt} />
                   <li className="d-flex justify-content-between border-top py-2 small">

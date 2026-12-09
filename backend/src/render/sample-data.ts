@@ -222,6 +222,7 @@ export const buildSampleDocument = ({
       accountNumber: '000123456789',
       ifsc: 'EXMP0000123',
       swift: 'EXMPINBB',
+      micr: '627020006',
       branch: 'MG Road, Bengaluru',
       paymentInstructions: 'Please quote the document number with your payment.',
     },

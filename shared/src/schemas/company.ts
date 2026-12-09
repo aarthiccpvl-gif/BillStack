@@ -80,6 +80,7 @@ export const bankAccountSchema = z.object({
     .or(z.literal(''))
     .transform((value) => (value === '' ? null : (value ?? null))),
   swift: optionalText(20),
+  micr: optionalText(20),
   branch: optionalText(150),
   /** Set when an account should only be offered for one currency. */
   currencyCode: z
