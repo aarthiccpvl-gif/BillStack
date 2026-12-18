@@ -57,7 +57,18 @@ export type QuotationStatusInput = z.infer<typeof quotationStatusSchema>;
  * Everything is copied from the quotation; only the dates that belong to the
  * invoice can be chosen, because they are the two facts the quotation cannot know.
  */
+/** Recognize explicit payment periods only, leaving unrelated delivery dates alone. */
+export function writtenPaymentDays(terms?: string | null): number | undefined {
+  const match = terms?.match(
+    /\b(?:payment(?:\s+(?:is|due|terms?))*(?:\s+within)?|net)[:\s-]+(\d{1,3})\s*days?\b/i,
+  );
+  return match ? Number(match[1]) : undefined;
+}
+
 export const convertQuotationSchema = z.object({
+  templateId: z.number().int().positive().nullable().optional(),
+  attachmentIds: z.array(z.string().regex(/^\d+$/)).optional(),
+  terms: z.string().trim().max(5000).optional(),
   documentDate: dateOnly.optional(),
   dueDate: dateOnly.nullable().optional(),
   paymentTermsDays: z.coerce.number().int().min(0).max(365).optional(),

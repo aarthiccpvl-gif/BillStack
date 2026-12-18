@@ -58,8 +58,8 @@ export const changeStatus = async (
   const timestampField = TIMESTAMP_FIELD[input.status];
 
   await prisma.$transaction(async (tx) => {
-    await tx.quotation.update({
-      where: { id },
+    const changed = await tx.quotation.updateMany({
+      where: { id, status: existing.status, deletedAt: null },
       data: {
         status: input.status,
         updatedById: actorId,
@@ -68,6 +68,8 @@ export const changeStatus = async (
       },
     });
 
+    if (!changed.count)
+      throw new BusinessRuleError('Quotation status changed. Refresh before continuing.');
     await recordAudit(
       {
         action: 'QUOTATION_STATUS_CHANGED',
@@ -255,6 +257,12 @@ export const generatePdf = async (
   const quotation = await findQuotation(id);
   const templateVersion = quotation.templateVersion.version;
 
+  const key = pdfStorageKey(
+    quotation.financialYear.code,
+    quotation.number,
+    quotation.currentVersion,
+    templateVersion,
+  ).replace(/\.pdf$/, '-' + quotation.status + '-' + quotation.updatedAt.getTime() + '.pdf');
   const existing = await prisma.documentFile.findFirst({
     where: {
       entityType: 'QUOTATION',
@@ -262,6 +270,7 @@ export const generatePdf = async (
       kind: 'GENERATED_PDF',
       documentVersion: quotation.currentVersion,
       templateVersionId: quotation.templateVersionId,
+      storageKey: key,
     },
     orderBy: { id: 'desc' },
   });
@@ -279,16 +288,10 @@ export const generatePdf = async (
   }
 
   const { data, config, engineKey } = await buildQuotationData(quotation, { withAssets: true });
-  const html = renderDocumentHtml({ data, config, engineKey });
+  const html = renderDocumentHtml({ data, config, engineKey, status: quotation.status });
   const furniture = buildPageFurniture(data, config);
   const buffer = await renderPdf(html, { ...furniture, marginsMm: config.layout.marginsMm });
 
-  const key = pdfStorageKey(
-    quotation.financialYear.code,
-    quotation.number,
-    quotation.currentVersion,
-    templateVersion,
-  );
   const stored = await storage.put(key, buffer, 'application/pdf');
   const fileName = `${quotation.number.replace(/[^\w.-]+/g, '-')}.pdf`;
 
@@ -335,7 +338,7 @@ export const generatePdf = async (
 export const previewQuotationHtml = async (id: bigint): Promise<string> => {
   const quotation = await findQuotation(id);
   const { data, config, engineKey } = await buildQuotationData(quotation, { withAssets: true });
-  return renderDocumentHtml({ data, config, engineKey });
+  return renderDocumentHtml({ data, config, engineKey, status: quotation.status });
 };
 
 /** Marks a quotation viewed the first time its share link is opened. */

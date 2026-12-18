@@ -34,6 +34,7 @@ export const toQuotationRecord = (quotation: QuotationWithRelations): QuotationR
     financialYearCode: quotation.financialYear.code,
 
     customerId: quotation.customerId,
+    customerPaymentTermsDays: quotation.customer.paymentTermsDays,
     customerSnapshot: {
       name: String(customer.name ?? ''),
       customerCode: String(customer.customerCode ?? ''),

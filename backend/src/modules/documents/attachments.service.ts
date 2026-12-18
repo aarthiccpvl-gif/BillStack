@@ -294,13 +294,21 @@ const cleanupCopies = async (copies: StagedAttachmentCopy[]): Promise<void> => {
 export const stageAttachmentCopies = async (
   sourceType: AttachmentEntity,
   sourceId: bigint,
+  attachmentIds?: string[],
 ): Promise<{ copies: StagedAttachmentCopy[]; cleanup: () => Promise<void> }> => {
   const files = await prisma.documentFile.findMany({
-    where: { entityType: sourceType, entityId: sourceId, kind: FILE_KIND },
+    where: {
+      entityType: sourceType,
+      entityId: sourceId,
+      kind: FILE_KIND,
+      ...(attachmentIds ? { id: { in: attachmentIds.map((id) => BigInt(id)) } } : {}),
+    },
     orderBy: { id: 'asc' },
   });
 
   const storage = getStorage();
+  if (attachmentIds && files.length !== attachmentIds.length)
+    throw new ConflictError('Attachments changed. Refresh the quotation and review again.');
   const copies: StagedAttachmentCopy[] = [];
 
   try {

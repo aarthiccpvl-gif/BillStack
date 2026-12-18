@@ -125,9 +125,7 @@ export const buildDocumentData = async (
   const company = asRecord(source.companySnapshot);
   const companyAddress = asAddress((company.address as Prisma.JsonValue | undefined) ?? null);
 
-  /* Branding is loaded live rather than snapshotted: the bytes behind each asset
-     are immutable (keys are timestamped), so this picks up the same image the
-     document was issued with while keeping the row small. */
+  // Only image assets are live. Keep the legal identity recorded on the document.
   const assets = options.withAssets ? await loadCompanyAssets() : {};
 
   const bank =
@@ -175,10 +173,9 @@ export const buildDocumentData = async (
       cin: str(company.cin),
       stateCode: str(company.stateCode),
       signatureLabel: str(company.signatureLabel),
-      logo: null,
-      signature: null,
-      seal: null,
-      ...assets,
+      logo: assets.logo ?? null,
+      signature: assets.signature ?? null,
+      seal: assets.seal ?? null,
     },
     customer: {
       name: str(customer.name) ?? '',

@@ -8,6 +8,16 @@ const config = () => defaultTemplateConfig('TAX INVOICE');
 const invoice = () => buildSampleDocument({ docType: 'INVOICE' });
 
 describe('every layout renders', () => {
+  it.each(layoutKeys)('%s renders watermarks only for marked statuses', (engineKey) => {
+    const render = (status: string) =>
+      renderDocumentHtml({ data: invoice(), config: config(), engineKey, status });
+    for (const status of ['DRAFT', 'PAID', 'VOID', 'CANCELLED', 'EXPIRED']) {
+      expect(render(status)).toContain('>' + status + '</div>');
+    }
+    for (const status of ['ISSUED', 'CONVERTED', 'ACCEPTED']) {
+      expect(render(status)).not.toContain('rotate(-32deg)');
+    }
+  });
   it.each(layoutKeys)('%s produces a complete HTML document', (engineKey) => {
     const html = renderDocumentHtml({ data: invoice(), config: config(), engineKey });
 

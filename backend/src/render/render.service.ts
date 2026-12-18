@@ -20,14 +20,21 @@ export interface RenderOptions {
   data: DocumentData;
   config: TemplateConfig;
   engineKey: string;
+  status?: string;
 }
 
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export const renderDocumentHtml = ({ data, config, engineKey }: RenderOptions): string => {
+export const renderDocumentHtml = ({ data, config, engineKey, status }: RenderOptions): string => {
   const layout = getLayout(engineKey);
   const body = renderToStaticMarkup(createElement(layout.Layout, { data, config }));
+  const mark =
+    status && ['DRAFT', 'CANCELLED', 'EXPIRED', 'PAID', 'VOID'].includes(status)
+      ? '<div aria-hidden="true" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:999;pointer-events:none;color:rgba(65,84,100,.135);font:bold 72pt sans-serif;transform:rotate(-32deg);print-color-adjust:exact">' +
+        escapeHtml(status) +
+        '</div>'
+      : '';
   const css = buildStylesheet(config, layout.css);
 
   return `<!doctype html>
@@ -37,7 +44,7 @@ export const renderDocumentHtml = ({ data, config, engineKey }: RenderOptions): 
 <title>${escapeHtml(`${config.layout.documentTitle} ${data.number}`)}</title>
 <style>${css}</style>
 </head>
-<body>${body}</body>
+<body>${body}${mark}</body>
 </html>`;
 };
 

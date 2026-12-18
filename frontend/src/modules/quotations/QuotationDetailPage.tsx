@@ -1,3 +1,4 @@
+import { ConversionReview } from './ConversionReview';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +8,7 @@ import {
   STATUS_LABELS,
   formatMoney,
   quotationActions,
+  type ConvertQuotationInput,
   type QuotationRecord,
   type QuotationStatus,
 } from '@app/shared';
@@ -68,6 +70,7 @@ export const QuotationDetailPage = () => {
   const toast = useToast();
   const { hasPermission } = useAuth();
 
+  const [review, setReview] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<QuotationStatus | null>(null);
   const [reason, setReason] = useState('');
   const [downloading, setDownloading] = useState(false);
@@ -105,7 +108,7 @@ export const QuotationDetailPage = () => {
    * the invoice, because that is the document they now have to act on.
    */
   const convertMutation = useMutation({
-    mutationFn: () => quotationsApi.convert(id, {}),
+    mutationFn: (input: ConvertQuotationInput) => quotationsApi.convert(id, input),
     onSuccess: async (invoice) => {
       await queryClient.invalidateQueries({ queryKey: quotationKeys.all });
       await queryClient.invalidateQueries({ queryKey: invoiceKeys.all });
@@ -171,6 +174,16 @@ export const QuotationDetailPage = () => {
 
   return (
     <>
+      {review && quotation && (
+        <ConversionReview
+          q={quotation}
+          total={formatMoney(quotation.grandTotal, currency)}
+          busy={convertMutation.isPending}
+          error={convertMutation.error instanceof Error ? convertMutation.error.message : undefined}
+          close={() => setReview(false)}
+          submit={(input) => convertMutation.mutate(input)}
+        />
+      )}
       <PageHeader
         title={quotation?.number ?? 'Quotation'}
         description={
@@ -219,7 +232,10 @@ export const QuotationDetailPage = () => {
                   type="button"
                   className="btn btn-sm btn-success"
                   disabled={convertMutation.isPending}
-                  onClick={() => convertMutation.mutate()}
+                  onClick={() => {
+                    convertMutation.reset();
+                    setReview(true);
+                  }}
                 >
                   <ReceiptText size={14} className="me-1" aria-hidden />
                   {convertMutation.isPending ? 'Converting…' : 'Convert to invoice'}

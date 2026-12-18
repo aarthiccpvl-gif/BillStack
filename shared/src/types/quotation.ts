@@ -57,6 +57,7 @@ export interface QuotationRecord {
   financialYearCode: string;
 
   customerId: number;
+  customerPaymentTermsDays?: number;
   customerSnapshot: DocumentCustomerSnapshot;
   billingAddress: AddressBlock | null;
   shippingAddress: AddressBlock | null;

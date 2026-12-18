@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import {
   toDateOnlyString,
+  writtenPaymentDays,
   type ConvertQuotationInput,
   type CreateInvoiceInput,
   type InvoiceRecord,
@@ -52,14 +53,34 @@ export const convertQuotationToInvoice = async (
     );
   }
 
-  if (quotation.status === 'CANCELLED') {
-    throw new BusinessRuleError(`${quotation.number} is cancelled and cannot be invoiced.`);
+  if (quotation.status !== 'ACCEPTED') {
+    throw new BusinessRuleError(`${quotation.number} must be accepted before conversion.`);
   }
 
   /* The invoice carries its own date — usually today, not the quotation's date,
      which may be months old and in a different financial year. */
   const documentDate = input.documentDate ?? toDateOnlyString(new Date());
-  const paymentTermsDays = input.paymentTermsDays ?? quotation.customer.paymentTermsDays;
+  const terms = input.terms ?? quotation.terms;
+  const written = writtenPaymentDays(terms);
+  const daysFromDate = input.dueDate
+    ? (toDate(input.dueDate).getTime() - toDate(documentDate).getTime()) / 86400000
+    : undefined;
+  const paymentTermsDays =
+    input.paymentTermsDays ?? daysFromDate ?? written ?? quotation.customer.paymentTermsDays;
+  if (
+    [documentDate, input.dueDate].some(
+      (d) => d && (!Number.isFinite(toDate(d).getTime()) || toDateOnlyString(toDate(d)) !== d),
+    ) ||
+    !Number.isInteger(paymentTermsDays) ||
+    paymentTermsDays < 0 ||
+    paymentTermsDays > 365 ||
+    (daysFromDate !== undefined && daysFromDate !== paymentTermsDays) ||
+    (written !== undefined && written !== paymentTermsDays)
+  ) {
+    throw new BusinessRuleError(
+      'Check the invoice date, payment period (0-365 days), due date and written terms. They must agree.',
+    );
+  }
 
   const payload: CreateInvoiceInput = {
     customerId: quotation.customerId,
@@ -75,7 +96,7 @@ export const convertQuotationToInvoice = async (
     placeOfSupplyStateCode: quotation.placeOfSupplyStateCode,
     billingAddressId: null,
     shippingAddressId: null,
-    templateId: null,
+    templateId: input.templateId ?? null,
     bankAccountId: quotation.bankAccountId,
     showBankDetails: quotation.showBankDetails,
     discountMode: quotation.discountMode,
@@ -83,7 +104,7 @@ export const convertQuotationToInvoice = async (
     adjustment: quotation.adjustment.toString(),
     roundOffEnabled: quotation.roundOffEnabled,
     notes: quotation.notes,
-    terms: quotation.terms,
+    terms,
     customerMessage: quotation.customerMessage,
     paymentInstructions: quotation.paymentInstructions,
     customFields: Array.isArray(quotation.customFieldsJson)
@@ -107,11 +128,30 @@ export const convertQuotationToInvoice = async (
 
   /* Supporting documents travel with the work they support (decision D7). The
      bytes are staged before the transaction; the rows are written inside it. */
-  const attachments = await stageAttachmentCopies('QUOTATION', quotationId);
+  const attachments = await stageAttachmentCopies('QUOTATION', quotationId, input.attachmentIds);
 
   let invoiceId: bigint;
   try {
     invoiceId = await prisma.$transaction(async (tx) => {
+      // The conditional write serializes competing requests. Rollback releases the claim.
+      const claimed = await tx.quotation.updateMany({
+        where: {
+          id: quotationId,
+          status: 'ACCEPTED',
+          deletedAt: null,
+          updatedAt: quotation.updatedAt,
+        },
+        data: { status: 'CONVERTED', updatedById: actorId },
+      });
+      if (
+        !claimed.count ||
+        (await tx.invoice.findFirst({ where: { quotationId }, select: { id: true } }))
+      ) {
+        throw new BusinessRuleError(
+          'Quotation changed or already converted. Refresh before continuing.',
+          'ALREADY_CONVERTED',
+        );
+      }
       const prepared = await prepareDocument(tx, 'INVOICE', payload);
 
       /* Both addresses are copied as the quotation recorded them, not re-derived
@@ -151,12 +191,6 @@ export const convertQuotationToInvoice = async (
         attachments.copies,
         actorId,
       );
-
-      /* The quotation is closed against further change and points at its invoice. */
-      await tx.quotation.update({
-        where: { id: quotationId },
-        data: { status: 'CONVERTED', updatedById: actorId },
-      });
 
       if (!invoice.grandTotal.equals(quotation.grandTotal)) {
         /* The engine re-ran and disagreed with the accepted figure — almost always

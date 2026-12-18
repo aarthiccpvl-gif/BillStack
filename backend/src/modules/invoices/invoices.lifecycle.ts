@@ -443,6 +443,12 @@ export const generatePdf = async (
   const invoice = await findInvoice(id);
   const templateVersion = invoice.templateVersion.version;
 
+  const key = pdfStorageKey(
+    invoice.financialYear.code,
+    invoice.number,
+    invoice.currentVersion,
+    templateVersion,
+  ).replace(/\.pdf$/, '-' + invoice.status + '-' + invoice.updatedAt.getTime() + '.pdf');
   const existing = await prisma.documentFile.findFirst({
     where: {
       entityType: 'INVOICE',
@@ -450,6 +456,7 @@ export const generatePdf = async (
       kind: 'GENERATED_PDF',
       documentVersion: invoice.currentVersion,
       templateVersionId: invoice.templateVersionId,
+      storageKey: key,
     },
     orderBy: { id: 'desc' },
   });
@@ -467,16 +474,10 @@ export const generatePdf = async (
   }
 
   const { data, config, engineKey } = await buildInvoiceData(invoice, { withAssets: true });
-  const html = renderDocumentHtml({ data, config, engineKey });
+  const html = renderDocumentHtml({ data, config, engineKey, status: invoice.status });
   const furniture = buildPageFurniture(data, config);
   const buffer = await renderPdf(html, { ...furniture, marginsMm: config.layout.marginsMm });
 
-  const key = pdfStorageKey(
-    invoice.financialYear.code,
-    invoice.number,
-    invoice.currentVersion,
-    templateVersion,
-  );
   const stored = await storage.put(key, buffer, 'application/pdf');
   const fileName = `${invoice.number.replace(/[^\w.-]+/g, '-')}.pdf`;
 
@@ -523,7 +524,7 @@ export const generatePdf = async (
 export const previewInvoiceHtml = async (id: bigint): Promise<string> => {
   const invoice = await findInvoice(id);
   const { data, config, engineKey } = await buildInvoiceData(invoice, { withAssets: true });
-  return renderDocumentHtml({ data, config, engineKey });
+  return renderDocumentHtml({ data, config, engineKey, status: invoice.status });
 };
 
 /** Marks an invoice viewed the first time its share link is opened. */
