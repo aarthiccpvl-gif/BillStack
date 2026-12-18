@@ -1059,6 +1059,20 @@ model DocumentFile {
   @@map("document_files")
 }
 
+/// Durable retry queue for storage objects removed from the UI/database.
+model StorageCleanupJob {
+  id            BigInt   @id @default(autoincrement())
+  storageKey    String   @unique @map("storage_key") @db.VarChar(500)
+  attemptCount  Int      @default(0) @map("attempt_count")
+  lastError     String?  @map("last_error") @db.VarChar(500)
+  nextAttemptAt DateTime @default(now()) @map("next_attempt_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([nextAttemptAt, createdAt])
+  @@map("storage_cleanup_jobs")
+}
+
 /// Secure public link (decision Q9): opaque token, 30-day default TTL, revocable,
 /// and it can only ever read an already-generated PDF.
 model DocumentShare {

@@ -47,6 +47,15 @@ export const invoicesApi = {
 
   attachments: (id: string) =>
     apiClient.get<DocumentAttachmentRecord[]>(`/invoices/${id}/attachments`),
+  attachmentZip: async (id: string) =>
+    (
+      await http.get<Blob>(`/invoices/${id}/attachments.zip`, {
+        responseType: 'blob',
+        timeout: 120000,
+      })
+    ).data,
+  attachmentText: (id: string, fileId: string) =>
+    apiClient.get<{ text: string }>(`/invoices/${id}/attachments/${fileId}/preview`),
   uploadAttachment: (id: string, file: File) => {
     const form = new FormData();
     form.append('file', file);

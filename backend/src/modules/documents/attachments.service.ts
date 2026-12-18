@@ -4,8 +4,9 @@ import type { DocumentAttachmentRecord } from '@app/shared';
 import { prisma, type TransactionClient } from '../../db/prisma';
 import { recordAudit } from '../../services/audit.service';
 import { getStorage } from '../../storage/storage.service';
+import { persistStorageCleanup, processStorageCleanup } from '../../jobs/storage-cleanup.job';
 import { logger } from '../../utils/logger';
-import { NotFoundError } from '../../utils/errors';
+import { ConflictError, NotFoundError } from '../../utils/errors';
 import type { UploadedFile } from '../../middleware/upload';
 
 /**
@@ -142,6 +143,17 @@ export const addAttachment = async (
 
   try {
     const record = await prisma.$transaction(async (tx) => {
+      // Serialize concurrent submissions for just this document, including renamed copies.
+      if (entityType === 'INVOICE') {
+        await tx.$queryRaw`SELECT id FROM invoices WHERE id = ${entityId} FOR UPDATE`;
+      } else {
+        await tx.$queryRaw`SELECT id FROM quotations WHERE id = ${entityId} FOR UPDATE`;
+      }
+      const duplicate = await tx.documentFile.findFirst({
+        where: { entityType, entityId, kind: FILE_KIND, checksumSha256: stored.checksumSha256 },
+        select: { fileName: true },
+      });
+      if (duplicate) throw new ConflictError(`Already attached as ${duplicate.fileName}.`);
       const created = await tx.documentFile.create({
         data: {
           entityType,
@@ -182,8 +194,13 @@ export const addAttachment = async (
     await storage.delete(key).catch((cleanupError: unknown) => {
       logger.warn(
         { err: cleanupError, key },
-        'could not remove the storage object after a failed attachment insert',
+        'could not remove the storage object after a failed attachment insert; queueing cleanup',
       );
+      return persistStorageCleanup(key)
+        .then(processStorageCleanup)
+        .catch((queueError: unknown) => {
+          logger.error({ err: queueError, key }, 'could not queue failed attachment cleanup');
+        });
     });
     throw error;
   }
@@ -219,19 +236,19 @@ export const removeAttachment = async (
       tx,
     );
 
-    return file;
+    const cleanupJob = await tx.storageCleanupJob.upsert({
+      where: { storageKey: file.storageKey },
+      create: { storageKey: file.storageKey },
+      update: { nextAttemptAt: new Date(), lastError: null },
+      select: { id: true },
+    });
+
+    return { file, cleanupJobId: cleanupJob.id };
   });
 
-  /* The audit row already commits the removal. A leftover object would be
-     invisible to the UI, so cleanup is best-effort and logged, not fatal. */
-  await getStorage()
-    .delete(removed.storageKey)
-    .catch((error: unknown) => {
-      logger.warn(
-        { err: error, key: removed.storageKey },
-        'could not remove attachment bytes after deleting the record',
-      );
-    });
+  /* The queued key commits with the audit and record deletion. Failed disk
+     removals remain durable and the cleanup job retries them after this request. */
+  await processStorageCleanup(removed.cleanupJobId);
 };
 
 /* --- quotation → invoice copies (decision D7) ---------------------------- */
@@ -249,7 +266,18 @@ const cleanupCopies = async (copies: StagedAttachmentCopy[]): Promise<void> => {
   await Promise.all(
     copies.map((copy) =>
       storage.delete(copy.storageKey).catch((error: unknown) => {
-        logger.warn({ err: error, key: copy.storageKey }, 'could not remove a staged copy');
+        logger.warn(
+          { err: error, key: copy.storageKey },
+          'could not remove a staged copy; queueing cleanup',
+        );
+        return persistStorageCleanup(copy.storageKey)
+          .then(processStorageCleanup)
+          .catch((queueError: unknown) => {
+            logger.error(
+              { err: queueError, key: copy.storageKey },
+              'could not queue staged file cleanup',
+            );
+          });
       }),
     ),
   );

@@ -33,6 +33,19 @@ services:
       retries: 12
       start_period: 30s
 
+  clamav:
+    image: clamav/clamav:stable
+    container_name: billstack-clamav
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', 'clamdscan', '--ping=1', '--no-summary']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10m
+
   backend:
     build:
       context: .
@@ -46,12 +59,17 @@ services:
       PORT: '4000'
       DATABASE_URL: mysql://invoice:${MYSQL_PASSWORD}@mysql:3306/invoice_db
       FRONTEND_DIST: /app/frontend/dist
+      ATTACHMENT_AV_ENABLED: 'true'
+      ATTACHMENT_AV_HOST: clamav
+      ATTACHMENT_AV_PORT: '3310'
     ports:
       - '${APP_PORT:-4000}:4000'
     volumes:
       - storage_data:/app/var/storage
     depends_on:
       mysql:
+        condition: service_healthy
+      clamav:
         condition: service_healthy
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4000/api/health']
@@ -63,3 +81,4 @@ services:
 volumes:
   mysql_data:
   storage_data:
+  clamav_data:

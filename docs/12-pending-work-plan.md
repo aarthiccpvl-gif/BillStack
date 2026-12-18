@@ -324,30 +324,12 @@ dashboard, lists and reports" — but only date filters exist.
 **Estimate:** 2.5 d · **Depends on:** D5
 
 #### FEAT-02 — Document attachments
-**Status:** Complete — routes, storage, audit migration, quotation → invoice copy and the detail
-panel are implemented and tested.
+**Status:** Complete — invoice and quotation routes, persistent storage, validation, audit entries,
+quotation-to-invoice copies, the detail panel, and production ClamAV scanning are implemented.
 
-**Why:** PRD §17 and §21 list Attachments; §58 requires upload validation; `docs/05` already
-specifies the endpoints; `FileKind.ATTACHMENT` is reserved but unused.
-
-**Scope:**
-- Backend routes for quotations and invoices:
-  `GET/POST /:id/attachments`, `DELETE /:id/attachments/:fileId`.
-- Reuse `ATTACHMENT_RULES`, `ATTACHMENT_MAX_MB`, magic-byte and extension checks; store as
-  `DocumentFile(kind=ATTACHMENT, entityType, entityId)`.
-- Permission checks (`quotation.update` / `invoice.update` for writes, `*.read` for reads);
-  audit entries for add/remove (requires new `AuditAction` values and a migration).
-- Decide conversion behaviour: copy attachments from quotation to invoice, or link explicitly.
-- Frontend panel in the editor/detail page: upload, list, download, remove, with size/type errors.
-- Consider antivirus scanning (e.g. ClamAV) before accepting attachments; at minimum document the
-  residual risk.
-
-**Acceptance:**
-- PDF/PNG/JPG/DOCX/XLSX up to 10 MB upload, list, download and delete.
-- Executables, mismatched magic bytes and files over the limit are refused with a clear message.
-- A Finance Viewer can read/download but cannot add or delete.
-- Every add/remove is audited; a deleted attachment leaves the financial document intact.
-- The chosen conversion rule is implemented and tested.
+**Operational note:** Local development disables malware scanning by default. Production Compose
+fails closed if ClamAV is unavailable. Failed file deletions are recorded in a durable cleanup queue
+and retried with backoff.
 
 **Estimate:** 3.5 d · **Depends on:** D6, D7
 

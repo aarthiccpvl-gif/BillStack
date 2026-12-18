@@ -103,6 +103,9 @@ const envSchema = z.object({
   STORAGE_SECRET_KEY: z.string().optional(),
   UPLOAD_MAX_MB: z.coerce.number().int().min(1).default(5),
   ATTACHMENT_MAX_MB: z.coerce.number().int().min(1).default(10),
+  ATTACHMENT_AV_ENABLED: booleanish.default(false),
+  ATTACHMENT_AV_HOST: z.string().default('clamav'),
+  ATTACHMENT_AV_PORT: port.default(3310),
 
   /* pdf */
   PUPPETEER_EXECUTABLE_PATH: z.string().optional(),

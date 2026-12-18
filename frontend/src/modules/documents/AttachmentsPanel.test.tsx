@@ -20,6 +20,8 @@ const apiWith = (rows: DocumentAttachmentRecord[]): AttachmentsApi => ({
   uploadAttachment: vi.fn(),
   deleteAttachment: vi.fn(),
   downloadAttachment: vi.fn(),
+  attachmentZip: vi.fn(),
+  attachmentText: vi.fn(),
 });
 
 const renderPanel = (role: 'ADMIN' | 'FINANCE_VIEWER', api: AttachmentsApi) => {
@@ -39,7 +41,8 @@ describe('document attachments', () => {
     expect(screen.getByText(/240\.0 KB/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download signed-po.pdf' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove signed-po.pdf' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Attach a file')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Attach .*file/i)).toHaveAttribute('multiple');
+    expect(screen.getByRole('button', { name: 'Preview signed-po.pdf' })).toBeInTheDocument();
   });
 
   it('lets a Finance Viewer read and download but offers no write control', async () => {
@@ -48,7 +51,7 @@ describe('document attachments', () => {
     expect(await screen.findByText('signed-po.pdf')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download signed-po.pdf' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove signed-po.pdf' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Attach a file')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Attach .*file/i)).not.toBeInTheDocument();
   });
 
   it('says plainly when there is nothing attached', async () => {

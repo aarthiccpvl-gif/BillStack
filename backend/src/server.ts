@@ -3,6 +3,7 @@ import { APP_NAME, APP_VERSION } from './config/app-info';
 import { env } from './config/env';
 import { disconnectDatabase } from './db/prisma';
 import { startDailyJob, stopDailyJob } from './jobs/daily.job';
+import { startStorageCleanupJob, stopStorageCleanupJob } from './jobs/storage-cleanup.job';
 import { warnOnCrossSiteAuth } from './middleware/security';
 import { smokeTestRenderer } from './pdf/pdf.service';
 import { logger } from './utils/logger';
@@ -12,6 +13,7 @@ process.env.TZ = env.TZ;
 const app = createApp();
 const server = app.listen(env.PORT, () => {
   startDailyJob();
+  startStorageCleanupJob();
   warnOnCrossSiteAuth();
   logger.info(
     { port: env.PORT, env: env.NODE_ENV, tz: env.TZ },
@@ -35,6 +37,7 @@ const shutdown = (signal: string): void => {
   forceExit.unref();
 
   stopDailyJob();
+  stopStorageCleanupJob();
 
   /* Give in-flight requests a moment, then drop whatever is still connected. */
   const dropLingering = setTimeout(() => server.closeAllConnections(), 3_000);

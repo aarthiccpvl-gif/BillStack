@@ -46,6 +46,15 @@ export const quotationsApi = {
 
   attachments: (id: string) =>
     apiClient.get<DocumentAttachmentRecord[]>(`/quotations/${id}/attachments`),
+  attachmentZip: async (id: string) =>
+    (
+      await http.get<Blob>(`/quotations/${id}/attachments.zip`, {
+        responseType: 'blob',
+        timeout: 120000,
+      })
+    ).data,
+  attachmentText: (id: string, fileId: string) =>
+    apiClient.get<{ text: string }>(`/quotations/${id}/attachments/${fileId}/preview`),
   uploadAttachment: (id: string, file: File) => {
     const form = new FormData();
     form.append('file', file);

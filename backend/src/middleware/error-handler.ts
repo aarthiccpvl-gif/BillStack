@@ -1,5 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { MulterError } from 'multer';
+import { env } from '../config/env';
 import { ERROR_CODES, type ApiErrorBody, type ApiErrorDetail } from '@app/shared';
 import { AppError, NotFoundError, isAppError } from '../utils/errors';
 import { sendFailure } from '../utils/http';
@@ -33,6 +35,11 @@ const fromPrismaCode = (code: string): AppError | null => {
 };
 
 const normalise = (error: unknown): AppError => {
+  if (error instanceof MulterError) {
+    return error.code === 'LIMIT_FILE_SIZE'
+      ? new AppError(ERROR_CODES.FILE_TOO_LARGE, 413, 'File exceeds the upload limit of ' + Math.max(env.UPLOAD_MAX_MB, env.ATTACHMENT_MAX_MB) + ' MB.')
+      : new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Upload one file per request.');
+  }
   if (isAppError(error)) return error;
 
   if (error instanceof ZodError) {

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText, Paperclip, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, FileText, Paperclip, Trash2, Upload } from 'lucide-react';
 import { PERMISSIONS, type DocumentAttachmentRecord, type Permission } from '@app/shared';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/app/AuthProvider';
@@ -9,6 +9,8 @@ import { formatDateTime, saveBlob } from '@/utils/format';
 
 export interface AttachmentsApi {
   attachments: (id: string) => Promise<DocumentAttachmentRecord[]>;
+  attachmentZip: (id: string) => Promise<Blob>;
+  attachmentText: (id: string, fileId: string) => Promise<{ text: string }>;
   uploadAttachment: (id: string, file: File) => Promise<DocumentAttachmentRecord>;
   deleteAttachment: (id: string, fileId: string) => Promise<unknown>;
   downloadAttachment: (
@@ -57,19 +59,59 @@ export const AttachmentsPanel = ({
     queryFn: () => api.attachments(documentId),
   });
 
-  const uploadMutation = useMutation({
-    mutationFn: (file: File) => api.uploadAttachment(documentId, file),
-    onSuccess: async (attachment) => {
-      await queryClient.invalidateQueries({ queryKey: attachmentsKey });
-      toast.success(`${attachment.fileName} attached`);
-      if (inputRef.current) inputRef.current.value = '';
-    },
-    onError: (error: unknown) => {
-      if (inputRef.current) inputRef.current.value = '';
-      toast.error(error instanceof ApiError ? error.message : 'The file could not be attached.');
-    },
-  });
-
+  const [progress, setProgress] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [hover, setHover] = useState(false);
+  const [preview, setPreview] = useState<DocumentAttachmentRecord | null>(null);
+  const [zipping, setZipping] = useState(false);
+  const busy = useRef(false);
+  const upload = async (files: File[]) => {
+    if (!canWrite || busy.current || !files.length) return;
+    busy.current = true;
+    setErrors([]);
+    let count = 0;
+    try {
+      for (const [i, file] of files.entries()) {
+        setProgress('Uploading ' + (i + 1) + ' of ' + files.length);
+        try {
+          if (file.size > MAX_MB * 1024 * 1024) {
+            setErrors((prev) => [...prev, file.name + ' exceeds the ' + MAX_MB + ' MB limit.']);
+            continue;
+          }
+          await api.uploadAttachment(documentId, file);
+          count++;
+        } catch (error) {
+          setErrors((prev) => [
+            ...prev,
+            file.name + ' — ' + (error instanceof ApiError ? error.message : 'Upload failed.'),
+          ]);
+        }
+      }
+      if (count) {
+        await queryClient.invalidateQueries({ queryKey: attachmentsKey });
+        toast.success(count === 1 ? '1 file attached' : count + ' files attached');
+      }
+    } finally {
+      busy.current = false;
+      setProgress('');
+    }
+  };
+  const zip = async () => {
+    setZipping(true);
+    try {
+      saveBlob(
+        await api.attachmentZip(documentId),
+        (writePermission === PERMISSIONS.INVOICE_UPDATE ? 'invoice' : 'quotation') +
+          '-' +
+          documentId +
+          '-attachments.zip',
+      );
+    } catch {
+      toast.error('Could not download the archive. Please try again.');
+    } finally {
+      setZipping(false);
+    }
+  };
   const deleteMutation = useMutation({
     mutationFn: (fileId: string) => api.deleteAttachment(documentId, fileId),
     onSuccess: async () => {
@@ -79,16 +121,6 @@ export const AttachmentsPanel = ({
     onError: (error: unknown) =>
       toast.error(error instanceof ApiError ? error.message : 'Could not remove the file.'),
   });
-
-  const onFileChosen = (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > MAX_MB * 1024 * 1024) {
-      toast.error(`That file is larger than the ${MAX_MB} MB limit.`);
-      if (inputRef.current) inputRef.current.value = '';
-      return;
-    }
-    uploadMutation.mutate(file);
-  };
 
   const download = async (attachment: DocumentAttachmentRecord) => {
     setDownloadingId(attachment.id);
@@ -115,28 +147,72 @@ export const AttachmentsPanel = ({
 
       <div className="card-body">
         {canWrite && (
-          <div className="mb-3">
+          <div
+            className={
+              'mb-3 p-3 rounded border text-center ' +
+              (hover ? 'border-success bg-success-subtle' : 'bg-light')
+            }
+            style={{ borderStyle: 'dashed' }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setHover(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHover(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setHover(false);
+              void upload(Array.from(e.dataTransfer.files));
+            }}
+          >
             <input
               ref={inputRef}
-              id={`attachments-${documentId}`}
               type="file"
-              className="d-none"
+              aria-label="Attach files"
+              multiple
+              hidden
               accept={ACCEPT}
-              onChange={(event) => onFileChosen(event.target.files?.[0])}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void upload(files);
+              }}
             />
-            <label
-              htmlFor={`attachments-${documentId}`}
-              className={`btn btn-sm btn-outline-secondary mb-0${uploadMutation.isPending ? ' disabled' : ''}`}
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              disabled={!!progress}
+              onClick={() => inputRef.current?.click()}
             >
-              <Upload size={14} className="me-1" aria-hidden />
-              {uploadMutation.isPending ? 'Uploading…' : 'Attach a file'}
-            </label>
+              <Upload size={14} aria-hidden /> {progress || 'Choose files'}
+            </button>
+            <span className="small ms-2">or drop files here</span>
             <div className="small text-secondary mt-1">
-              PDF, PNG, JPG, DOCX or XLSX · up to {MAX_MB} MB.
+              PDF, PNG, JPG, DOCX or XLSX · up to {MAX_MB} MB each
             </div>
+            {errors.length > 0 && (
+              <div role="alert" className="text-danger small text-break mt-2">
+                {errors.map((message, i) => (
+                  <div key={i}>{message}</div>
+                ))}
+              </div>
+            )}
           </div>
         )}
-
+        {attachments.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-sm btn-link px-0"
+            disabled={zipping || !!progress}
+            onClick={() => void zip()}
+          >
+            <Download size={14} /> {zipping ? 'Preparing ZIP…' : 'Download all (ZIP)'}
+          </button>
+        )}
+        {preview && (
+          <Preview file={preview} api={api} id={documentId} close={() => setPreview(null)} />
+        )}
         {query.isLoading && <div className="small text-secondary">Loading…</div>}
 
         {query.isError && (
@@ -169,6 +245,14 @@ export const AttachmentsPanel = ({
                     {attachment.createdByName ? ` · ${attachment.createdByName}` : ''}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  aria-label={'Preview ' + attachment.fileName}
+                  onClick={() => setPreview(attachment)}
+                >
+                  <Eye size={14} />
+                </button>
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary"
@@ -205,3 +289,96 @@ export const AttachmentsPanel = ({
     </div>
   );
 };
+
+function Preview({
+  file,
+  api,
+  id,
+  close,
+}: {
+  file: DocumentAttachmentRecord;
+  api: AttachmentsApi;
+  id: string;
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [url, setUrl] = useState('');
+  const [text, setText] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    let cancelled = false,
+      objectUrl = '';
+    async function load() {
+      try {
+        if (file.mimeType.startsWith('image/') || file.mimeType === 'application/pdf') {
+          const { blob } = await api.downloadAttachment(id, file.id);
+          if (!cancelled) {
+            objectUrl = URL.createObjectURL(blob);
+            setUrl(objectUrl);
+          }
+        } else {
+          const result = await api.attachmentText(id, file.id);
+          if (!cancelled) setText(result.text || 'No readable text found.');
+        }
+      } catch {
+        if (!cancelled) setFailed(true);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      el.close();
+    };
+  }, [api, file, id]);
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={close}
+      aria-label="Attachment preview"
+      className="border-0 rounded shadow p-3"
+      style={{ width: 'min(900px,94vw)', maxHeight: '92vh' }}
+    >
+      <div className="d-flex align-items-center justify-content-between gap-3 mb-3">
+        <strong className="text-break">{file.fileName}</strong>
+        <button
+          type="button"
+          aria-label="Close preview"
+          className="btn-close flex-shrink-0"
+          onClick={close}
+        />
+      </div>
+      {failed ? (
+        <p role="alert">Preview unavailable. Try downloading the file.</p>
+      ) : text ? (
+        <>
+          <small>Text preview · formatting and images omitted</small>
+          <pre className="mt-2 p-3 bg-light" style={{ maxHeight: '70vh' }}>
+            {text}
+          </pre>
+        </>
+      ) : url ? (
+        file.mimeType === 'application/pdf' ? (
+          <iframe
+            title={file.fileName}
+            src={url}
+            className="w-100 border-0"
+            style={{ height: '70vh' }}
+          />
+        ) : (
+          <img
+            alt={file.fileName}
+            src={url}
+            onError={() => setFailed(true)}
+            style={{ maxHeight: '70vh', objectFit: 'contain' }}
+            className="w-100"
+          />
+        )
+      ) : (
+        <p role="status">Loading preview…</p>
+      )}
+    </dialog>
+  );
+}

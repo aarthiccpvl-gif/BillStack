@@ -28,6 +28,12 @@ Files:
 | `scripts/backup.sh` | database + storage archive |
 | `scripts/restore.sh` | restores a backup pair |
 
+Attachments share the persistent storage volume with generated PDFs. Production Compose also
+starts ClamAV on the private Compose network; uploads are streamed to its `clamd` service and
+rejected if scanning detects malware. The scanner port is not published to the host. Its first
+startup downloads the signature database and may take several minutes; the backend waits for its
+health check before starting.
+
 ---
 
 ## 2. First deployment
@@ -210,5 +216,7 @@ back, check out the previous commit and rebuild; migrations that have already ru
   pending plan.
 - **Single instance:** the daily job is an in-process timer. Do not scale the backend to multiple
   replicas without moving the job to a single scheduler.
-- **Attachments and the global financial-year selector** are pending; see
-  [12-pending-work-plan.md](12-pending-work-plan.md).
+- **Attachments** are implemented for invoices and quotations. Production Compose requires a
+  healthy ClamAV scanner; local development leaves scanning disabled unless a local `clamd` service
+  is configured. Failed file deletions are retried through the durable cleanup queue.
+- **The global financial-year selector** remains pending; see [12-pending-work-plan.md](12-pending-work-plan.md).

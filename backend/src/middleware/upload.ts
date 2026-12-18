@@ -165,9 +165,10 @@ export const validateUpload = (
  *  enforced by validateUpload so the error message can be specific. */
 export const singleFile = (field: string): RequestHandler =>
   multer({
+    defParamCharset: 'utf8',
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: Math.max(env.UPLOAD_MAX_MB, env.ATTACHMENT_MAX_MB) * 1024 * 1024,
+      fileSize: Math.max(env.UPLOAD_MAX_MB, env.ATTACHMENT_MAX_MB) * 1024 * 1024 + 1,
       files: 1,
     },
   }).single(field);
